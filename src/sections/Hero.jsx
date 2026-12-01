@@ -1,7 +1,7 @@
-import { Download } from 'lucide-react'
+import { Download, LayoutGrid } from 'lucide-react'
 import { profile } from '../data/profile'
 import { scrollToSection } from '../lib/scroll'
-import Button from '../components/ui/Button'
+import ExpandAction from '../components/ui/ExpandAction'
 
 /*
  * Capa "Intro" de la escena inicial. En desktop la foto a color ocupa el centro izquierdo y se difumina
@@ -82,10 +82,12 @@ export default function Hero() {
           </div>
 
           <div data-anim="hero-ui" className="mt-6 flex flex-wrap gap-3">
-            <Button onClick={() => scrollToSection('proyectos')}>Ver proyectos</Button>
-            <Button variant="secondary" href={profile.cv} download icon={Download}>
+            <ExpandAction icon={LayoutGrid} primary onClick={() => scrollToSection('proyectos')}>
+              Ver proyectos
+            </ExpandAction>
+            <ExpandAction icon={Download} href={profile.cv} download>
               Descargar CV
-            </Button>
+            </ExpandAction>
           </div>
         </div>
       </div>

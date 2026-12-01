@@ -73,7 +73,7 @@ export const profile = {
       text: 'Aprendí a integrar aplicaciones, desplegar en la nube y proteger sistemas. De esos cursos salieron dos de mis proyectos.',
       marks: [
         { label: 'Seguros Avanza', to: '/proyectos/polizas' },
-        { label: 'Microservicios REST', to: '/proyectos/microservicios' },
+        { label: 'Microservicios Hasamy', to: '/proyectos/microservicios' },
         { label: 'Tech Challenge Lozamora', href: '/images/certificados/diploma-lozamora.webp' },
       ],
     },
