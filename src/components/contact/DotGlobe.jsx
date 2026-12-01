@@ -67,9 +67,14 @@ export default function DotGlobe({ className = '' }) {
     const element = canvas.current
     const context = element.getContext('2d')
     const styles = getComputedStyle(document.documentElement)
-    const paper = styles.getPropertyValue('--color-paper').trim() || '#eeeeee'
-    // El color del token con transparencia (el canvas no siempre acepta color-mix)
-    const [r, g, b] = (paper.match(/[0-9a-f]{2}/gi) || ['ee', 'ee', 'ee']).map((hex) => parseInt(hex, 16))
+    // Color del token en canales RGB. Se pinta un píxel y se lee: así sirve con cualquier formato
+    // (#eee, #eeeeee, rgb(), color-mix…). En producción el CSS minificado acorta #eeeeee a #eee.
+    const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    probe.fillStyle = '#eeeeee'
+    probe.fillStyle = styles.getPropertyValue('--color-paper').trim() || '#eeeeee'
+    probe.fillRect(0, 0, 1, 1)
+    const [r, g, b] = probe.getImageData(0, 0, 1, 1).data
+    const paper = `rgb(${r}, ${g}, ${b})`
     const tint = (alpha) => `rgba(${r}, ${g}, ${b}, ${alpha})`
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
