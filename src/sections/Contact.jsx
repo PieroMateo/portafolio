@@ -1,16 +1,21 @@
 import { useState } from 'react'
 import { ArrowUpRight, Check, Copy, Download } from 'lucide-react'
-import { profile, sectionLabels } from '../data/profile'
-import SectionLabel from '../components/ui/SectionLabel'
+import { profile } from '../data/profile'
 import Reveal from '../components/ui/Reveal'
+import ContactForm from '../components/contact/ContactForm'
+import DotGlobe from '../components/contact/DotGlobe'
 
 const links = [
-  { label: 'GitHub', value: profile.github.replace('https://', ''), href: profile.github, icon: ArrowUpRight },
-  { label: 'LinkedIn', value: profile.linkedin.replace('https://www.', ''), href: profile.linkedin, icon: ArrowUpRight },
-  { label: 'CV', value: 'Descargar PDF', href: profile.cv, icon: Download, download: true },
+  { label: 'GitHub', href: profile.github, icon: ArrowUpRight },
+  { label: 'LinkedIn', href: profile.linkedin, icon: ArrowUpRight },
+  { label: 'Descargar CV', href: profile.cv, icon: Download, download: true },
 ]
 
-// Escena 5: sin pin. Titular grande y formas de contacto.
+/*
+ * Escena 5: contacto en dos mitades. A la izquierda la conversación (titular, formulario y el correo
+ * como alternativa); a la derecha, dónde estoy: un globo de puntos con un marcador en Lima y,
+ * debajo, los enlaces. En móvil se apilan.
+ */
 export default function Contact() {
   const [copied, setCopied] = useState(false)
 
@@ -25,60 +30,53 @@ export default function Contact() {
   }
 
   return (
-    <section id="contacto" aria-labelledby="contact-title" className="bg-plum-950 px-5 pt-28 pb-20 md:px-10 md:pt-40">
-      <SectionLabel>{sectionLabels.contact}</SectionLabel>
+    <section id="contacto" aria-labelledby="contact-title" className="bg-ink px-5 pt-28 pb-20 md:px-10 md:pt-36 lg:flex lg:min-h-svh lg:items-center lg:pt-24 lg:pb-12">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+        <Reveal>
+          <h2 id="contact-title" className="font-display text-[clamp(3rem,min(5.5vw,11svh),6rem)] leading-[0.9] font-extrabold tracking-tightest">
+            ¿Hablamos?
+          </h2>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">{profile.contactText}</p>
 
-      <Reveal>
-        <h2
-          id="contact-title"
-          className="mt-6 font-display text-[clamp(2rem,9vw,10rem)] leading-[0.85] font-extrabold tracking-tightest"
-        >
-          ¿Hablamos?
-        </h2>
-      </Reveal>
+          {/* El correo directo va en la fila del botón, para quien prefiera no usar el formulario */}
+          <ContactForm
+            extra={
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
+                <span>O escríbeme a</span>
+                <a href={`mailto:${profile.email}`} className="font-medium text-paper hover:underline hover:underline-offset-4">
+                  {profile.email}
+                </a>
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-medium text-soft transition-colors hover:border-paper hover:text-paper active:opacity-80"
+                >
+                  {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                  <span aria-live="polite">{copied ? 'Copiado' : 'Copiar'}</span>
+                </button>
+              </div>
+            }
+          />
+        </Reveal>
 
-      <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-[5fr_7fr]">
-        <p className="max-w-sm text-lg leading-relaxed text-rose-200">
-          {profile.contactText}
-        </p>
+        <div className="flex flex-col items-center">
+          <DotGlobe className="aspect-square w-full max-w-[min(560px,80vw,62svh)]" />
 
-        <dl className="border-t border-plum-700">
-          <div className="grid grid-cols-1 gap-2 border-b border-plum-700 py-6 md:grid-cols-[6rem_1fr] md:items-center md:gap-6">
-            <dt className="font-mono text-xs tracking-[0.15em] text-rose-200 uppercase">Correo</dt>
-            <dd className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
-              <a
-                href={`mailto:${profile.email}`}
-                className="min-w-0 text-[clamp(1.05rem,2vw,1.75rem)] font-bold hover:underline hover:underline-offset-4"
-              >
-                {profile.email}
-              </a>
-              <button
-                type="button"
-                onClick={copyEmail}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-rose-200 px-4 py-2 text-sm font-medium text-rose-200 transition-colors hover:bg-rose-200 hover:text-plum-950"
-              >
-                {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-                <span aria-live="polite">{copied ? 'Copiado' : 'Copiar'}</span>
-              </button>
-            </dd>
-          </div>
-
-          {links.map(({ label, value, href, icon: Icon, download }) => (
-            <div key={label} className="grid grid-cols-1 gap-2 border-b border-plum-700 py-6 md:grid-cols-[6rem_1fr] md:items-center md:gap-6">
-              <dt className="font-mono text-xs tracking-[0.15em] text-rose-200 uppercase">{label}</dt>
-              <dd className="min-w-0">
+          <ul className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-3">
+            {links.map(({ label, href, icon: Icon, download }) => (
+              <li key={label}>
                 <a
                   href={href}
                   {...(download ? { download: true } : { target: '_blank', rel: 'noreferrer' })}
-                  className="group flex items-center justify-between gap-4 text-lg font-medium"
+                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-soft transition-colors hover:text-paper"
                 >
-                  <span className="truncate group-hover:underline group-hover:underline-offset-4">{value}</span>
-                  <Icon size={20} aria-hidden="true" className="shrink-0 transition-transform group-hover:-translate-y-0.5" />
+                  {label}
+                  <Icon size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-y-0.5" />
                 </a>
-              </dd>
-            </div>
-          ))}
-        </dl>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )

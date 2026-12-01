@@ -4,13 +4,13 @@ import { Link } from 'react-router-dom'
 const MotionLink = motion.create(Link)
 
 const VARIANTS = {
-  primary: 'bg-cream-50 text-plum-950 hover:bg-rose-200',
-  secondary: 'border border-rose-200 text-rose-200 hover:bg-rose-200 hover:text-plum-950',
-  ink: 'bg-plum-950 text-cream-50 hover:bg-plum-900',
+  primary: 'bg-accent text-accent-ink hover:bg-accent-hover',
+  secondary: 'border border-edge text-paper hover:border-paper hover:bg-paper hover:text-ink',
+  ink: 'bg-ink text-paper hover:bg-surface',
 }
 
 const BASE =
-  'inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-colors duration-200'
+  'inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,opacity] duration-200 active:opacity-80'
 
 // Botón píldora: se renderiza como <Link> (to), <a> (href) o <button>.
 export default function Button({ variant = 'primary', to, href, icon: Icon, children, className = '', ...props }) {
