@@ -15,7 +15,7 @@ export const projects = [
     name: 'Sistema de Inventario Santa Patricia',
     title: ['Santa ', 'Patricia'],
     tagline: 'Sistema de inventario para panadería, pastelería y minimarket.',
-    tags: ['Full stack', 'Proyecto para empresa', '2026'],
+    tags: ['Full stack', 'Proyecto en equipo para empresa', '2026'],
     highlights: [
       'Sigue cada producto del almacén a la vitrina, con recetas y órdenes de producción.',
       'Inicio de sesión por roles con JWT y contraseñas cifradas con BCrypt.',
@@ -33,7 +33,7 @@ export const projects = [
     problem:
       'Un negocio que produce lo que vende necesita saber cuánto insumo sale del almacén, cuánto se produce en el taller y cuánto se pierde, para no quedarse sin stock ni dejar que los productos venzan.',
     contributions: [
-      'Desarrollé el sistema de punta a punta como full stack: el backend en capas (Servlet, Service, DAO) con JDBC sobre MySQL y el frontend en React, conectados por una API REST en JSON.',
+      'Trabajé como desarrollador full stack del equipo, en el backend en capas (Servlet, Service, DAO) con JDBC sobre MySQL y el frontend en React, conectados por una API REST en JSON.',
       'Implementé el inicio de sesión por roles con tokens JWT, contraseñas cifradas con BCrypt y bloqueo de la cuenta tras cinco intentos fallidos.',
       'Construí los módulos de recepción de mercadería, recetas, órdenes de producción, mermas y kárdex, cubiertos por 139 pruebas automáticas con JUnit.',
     ],

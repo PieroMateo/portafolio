@@ -1,13 +1,23 @@
 import { useState } from 'react'
-import { ArrowUpRight, Check, Copy, Download } from 'lucide-react'
+import { Check, Copy, Download } from 'lucide-react'
+import { SiGithub } from 'react-icons/si'
+// Simple Icons retiró el logo de LinkedIn por pedido de la marca: se usa el de Font Awesome
+import { FaLinkedinIn } from 'react-icons/fa6'
 import { profile } from '../data/profile'
 import Reveal from '../components/ui/Reveal'
+import ExpandAction from '../components/ui/ExpandAction'
 import ContactForm from '../components/contact/ContactForm'
 import DotGlobe from '../components/contact/DotGlobe'
 
+// Los logos son rellenos: se les pasa solo el tamaño (un trazo los engrosaría)
+const brand = (Logo) =>
+  function BrandIcon({ size, className }) {
+    return <Logo size={size - 2} aria-hidden="true" className={className} />
+  }
+
 const links = [
-  { label: 'GitHub', href: profile.github, icon: ArrowUpRight },
-  { label: 'LinkedIn', href: profile.linkedin, icon: ArrowUpRight },
+  { label: 'GitHub', href: profile.github, icon: brand(SiGithub) },
+  { label: 'LinkedIn', href: profile.linkedin, icon: brand(FaLinkedinIn) },
   { label: 'Descargar CV', href: profile.cv, icon: Download, download: true },
 ]
 
@@ -62,17 +72,16 @@ export default function Contact() {
         <div className="flex flex-col items-center">
           <DotGlobe className="aspect-square w-full max-w-[min(560px,80vw,62svh)]" />
 
-          <ul className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-3">
-            {links.map(({ label, href, icon: Icon, download }) => (
+          <ul className="mt-4 flex flex-wrap justify-center gap-3">
+            {links.map(({ label, href, icon, download }) => (
               <li key={label}>
-                <a
+                <ExpandAction
+                  icon={icon}
                   href={href}
                   {...(download ? { download: true } : { target: '_blank', rel: 'noreferrer' })}
-                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-soft transition-colors hover:text-paper"
                 >
                   {label}
-                  <Icon size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-y-0.5" />
-                </a>
+                </ExpandAction>
               </li>
             ))}
           </ul>
