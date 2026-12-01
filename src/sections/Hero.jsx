@@ -1,14 +1,17 @@
-import { ArrowDown, Download } from 'lucide-react'
-import { profile, sectionLabels } from '../data/profile'
+import { Download } from 'lucide-react'
+import { profile } from '../data/profile'
 import { scrollToSection } from '../lib/scroll'
 import Button from '../components/ui/Button'
-import SectionLabel from '../components/ui/SectionLabel'
 
 /*
- * Capa "Intro" de la escena inicial. En desktop sus elementos están superpuestos
- * (nombre gigante detrás, foto delante); en móvil se apilan en columna.
+ * Capa "Intro" de la escena inicial. En desktop la foto a color ocupa el centro izquierdo y se difumina
+ * hacia la derecha; el nombre empieza encima de ese borde difuminado, así foto y nombre se funden.
+ * Con el scroll (Intro.jsx) la foto pasa a blanco y negro y se queda para "Sobre mí".
+ * En móvil se apilan: la foto arriba (difuminada hacia abajo) y el texto debajo.
  * Los atributos data-anim son los ganchos que usa la timeline de Intro.jsx.
  */
+const mix = (color, amount) => `color-mix(in srgb, var(--color-${color}) ${amount}%, transparent)`
+
 export default function Hero() {
   const [first, last] = profile.heroName
 
@@ -16,91 +19,82 @@ export default function Hero() {
     <section
       id="intro"
       aria-labelledby="hero-title"
-      className="relative flex min-h-svh flex-col px-5 pt-24 pb-6 md:block md:px-10 md:pb-0"
+      className="relative flex min-h-svh flex-col px-5 pt-24 pb-6 md:px-10 lg:block lg:p-0"
     >
-      {/* data-anim="hero-fade": capa que se desvanece con el scroll; data-anim="hero-ui": entrada al cargar */}
-      <div data-anim="hero-fade" className="relative z-30">
-        <SectionLabel data-anim="hero-ui">{sectionLabels.intro}</SectionLabel>
-      </div>
+      {/* Halo gris detrás de la foto: le da volumen sin salir de la paleta */}
+      <div
+        data-anim="hero-fade"
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-[8%] -left-[20%] h-[75%] w-[110%] blur-3xl lg:top-[10%] lg:left-[calc(50%_-_7vw_-_48svh)] lg:h-full lg:w-[52vw]"
+        style={{ background: `radial-gradient(closest-side, ${mix('paper', 20)}, ${mix('paper', 7)} 55%, transparent)` }}
+      />
 
-      <h1
-        id="hero-title"
-        data-anim="name"
-        className="relative z-10 mt-6 text-center font-display text-[14vw] leading-[0.8] font-extrabold tracking-tightest uppercase md:absolute md:inset-x-0 md:top-[14svh] md:mt-0 md:text-[16vw]"
-      >
-        <span className="sr-only">{profile.fullName}, desarrollador full stack</span>
-        <span aria-hidden="true" className="block overflow-hidden pb-[0.04em]">
-          <span data-anim="name-line" className="block">
-            {first}
-          </span>
-        </span>
-        <span aria-hidden="true" className="block overflow-hidden pb-[0.04em]">
-          <span data-anim="name-line" className="text-outline-cream block">
-            {last}
-          </span>
-        </span>
-      </h1>
-
-      {/* La misma foto en color y en B/N, apiladas para el fundido cruzado */}
+      {/* Foto: se difumina hacia abajo en móvil, y hacia la derecha y abajo en desktop.
+          La versión B/N va encima, invisible, y aparece con el scroll */}
       <div
         data-anim="portrait"
-        className="relative z-20 mx-auto -mt-[14vw] aspect-[830/1321] w-[min(80vw,360px)] origin-bottom md:absolute md:bottom-0 md:left-1/2 md:mt-0 md:h-[86svh] md:w-auto md:-translate-x-1/2"
+        className="relative z-20 mx-auto aspect-[762/1231] h-[min(52svh,540px)] max-w-[80vw] [mask-image:linear-gradient(to_bottom,var(--color-ink)_75%,transparent)] lg:absolute lg:bottom-0 lg:left-[calc(50%_-_7vw_-_38.5svh)] lg:mx-0 lg:h-[90svh] lg:max-w-none lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(to_right,var(--color-ink)_55%,transparent_92%),linear-gradient(to_bottom,var(--color-ink)_80%,transparent)]"
       >
         <img
-          data-anim="photo-color"
           src={profile.photos.color.src}
           alt={profile.photos.color.alt}
-          width="830"
-          height="1321"
+          width="762"
+          height="1231"
           fetchPriority="high"
-          className="absolute inset-0 size-full object-contain object-bottom"
+          className="size-full object-contain object-bottom"
         />
         <img
           data-anim="photo-bw"
           src={profile.photos.bw.src}
           alt=""
-          width="830"
-          height="1321"
-          loading="lazy"
-          className="absolute inset-0 hidden size-full object-contain object-bottom opacity-0 cinematic:block"
+          width="762"
+          height="1231"
+          aria-hidden="true"
+          className="absolute inset-0 size-full object-contain object-bottom opacity-0"
         />
       </div>
 
-      <div data-anim="hero-fade" className="contents md:pointer-events-none md:absolute md:inset-0 md:z-30 md:block">
-        <div
-          data-anim="hero-ui"
-          className="relative z-30 md:pointer-events-auto mt-8 max-w-md md:absolute md:bottom-24 md:left-10 md:mt-0 md:max-w-[min(26rem,30vw)]"
+      {/* Nombre, rol, frase y acciones: el nombre cruza el borde difuminado de la foto */}
+      <div className="relative z-30 mt-4 lg:absolute lg:top-1/2 lg:left-[calc(50%_-_1vw)] lg:mt-0 lg:-translate-y-1/2">
+        <h1
+          id="hero-title"
+          data-anim="name"
+          className="origin-left font-display text-[clamp(3.5rem,min(11.5vw,21svh),13rem)] leading-[0.85] font-extrabold tracking-tightest uppercase"
         >
-          <p className="text-lg font-bold">{profile.tagline}</p>
-          <p className="mt-3 text-base leading-relaxed text-rose-200">{profile.heroText}</p>
-        </div>
-
-        <div
-          data-anim="hero-ui"
-          className="relative z-30 md:pointer-events-auto mt-6 flex flex-wrap gap-3 md:absolute md:right-10 md:bottom-24 md:mt-0 md:flex-col md:items-end"
-        >
-          <Button onClick={() => scrollToSection('proyectos')}>Ver proyectos</Button>
-          <Button variant="secondary" href={profile.cv} download icon={Download}>
-            Descargar CV
-          </Button>
-        </div>
-
-        <div
-          data-anim="hero-ui"
-          className="relative z-30 md:pointer-events-auto mt-auto flex items-center justify-between gap-4 pt-10 font-mono text-[11px] tracking-[0.18em] text-rose-200 uppercase md:absolute md:inset-x-10 md:bottom-7 md:pt-0"
-        >
-          <span className="flex items-center gap-10">
-            {profile.location}
-            <span className="hidden items-center gap-2 md:flex" aria-hidden="true">
-              <ArrowDown size={14} className="animate-bounce" />
-              Scroll
+          <span className="sr-only">{profile.fullName}, desarrollador full stack</span>
+          <span aria-hidden="true" className="block overflow-hidden pb-[0.04em]">
+            <span data-anim="name-line" className="block">
+              {first}
             </span>
           </span>
-          <span className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-rose-200" aria-hidden="true" />
-            {profile.availability}
+          <span aria-hidden="true" className="block overflow-hidden pb-[0.04em]">
+            <span data-anim="name-line" className="text-outline-paper block">
+              {last}
+            </span>
           </span>
+        </h1>
+
+        {/* data-anim="hero-fade": se desvanece con el scroll; data-anim="hero-ui": entrada al cargar */}
+        <div data-anim="hero-fade">
+          <div data-anim="hero-ui" className="mt-6 max-w-md lg:mt-7">
+            <p className="text-lg font-bold">{profile.tagline}</p>
+            <p className="mt-2 text-[clamp(1rem,1.2vw,1.125rem)] leading-relaxed text-soft">{profile.heroText}</p>
+          </div>
+
+          <div data-anim="hero-ui" className="mt-6 flex flex-wrap gap-3">
+            <Button onClick={() => scrollToSection('proyectos')}>Ver proyectos</Button>
+            <Button variant="secondary" href={profile.cv} download icon={Download}>
+              Descargar CV
+            </Button>
+          </div>
         </div>
+      </div>
+
+      {/* Qué busco, en una sola línea discreta */}
+      <div data-anim="hero-fade" className="relative z-30 mt-auto pt-8 lg:absolute lg:right-10 lg:bottom-7 lg:pt-0">
+        <p data-anim="hero-ui" className="text-sm text-soft">
+          {profile.availability}
+        </p>
       </div>
     </section>
   )

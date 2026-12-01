@@ -6,63 +6,85 @@
  * Solo en este modo hay pin, scrub y capas superpuestas;
  * en móvil o con prefers-reduced-motion cada escena es una sección normal.
  */
-@custom-variant cinematic (@media (min-width: 768px) and (prefers-reduced-motion: no-preference));
+@custom-variant cinematic (@media (min-width: 1024px) and (prefers-reduced-motion: no-preference));
 
 @theme {
-  /* Paleta "ciruela": solo estos colores existen en el proyecto */
+  /*
+   * Paleta "Minimalista": cuatro colores base (#1E2021, #323639, #434343, #EEEEEE), sin acento de color.
+   * Lo que se acciona o está activo se marca con el claro (#EEEEEE) sobre el oscuro.
+   * Los grises intermedios se mezclan a partir de esos dos extremos, así todo sale de la misma paleta.
+   * Los nombres son semánticos: para cambiar de paleta basta con tocar este bloque.
+   */
   --color-*: initial;
-  --color-plum-950: #190019;
-  --color-plum-900: #2b124c;
-  --color-plum-700: #522b5b;
-  --color-plum-500: #854f6c;
-  --color-rose-200: #dfb6b2;
-  --color-cream-50: #fbe4d8;
+  --color-ink: #1e2021; /* fondo base oscuro y texto sobre las secciones claras */
+  --color-surface: #323639; /* tarjetas y superficies */
+  --color-line: #434343; /* bordes y divisores sobre oscuro */
+  --color-edge: color-mix(in srgb, #eeeeee 28%, #1e2021); /* detalles decorativos */
+  --color-muted: color-mix(in srgb, #eeeeee 64%, #1e2021); /* texto secundario sobre oscuro */
+  --color-soft: color-mix(in srgb, #eeeeee 82%, #1e2021); /* texto de apoyo con más contraste que muted */
+  --color-paper: #eeeeee; /* texto principal y fondo de las secciones claras */
+  --color-white: #fafafa; /* brillos de la perilla */
+  --color-accent: #eeeeee; /* botón principal, indicador activo, foco */
+  --color-accent-hover: #fafafa;
+  --color-accent-ink: #1e2021; /* texto sobre el acento */
+  --color-shade: #0d0e0f; /* sombras: un poco más oscuro que ink para que se note la elevación */
 
   --font-*: initial;
-  --font-display: "Syne", "DM Sans", sans-serif;
+  --font-display: "Raleway", "DM Sans", sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --tracking-tightest: -0.055em;
+  /* Raleway ya es compacta en negrita: un interletrado más cerrado que este junta las letras */
+  --tracking-tightest: -0.035em;
 }
 
 @layer base {
   html {
-    background-color: var(--color-plum-950);
-    color: var(--color-cream-50);
+    overflow-x: clip;
+    background-color: var(--color-ink);
+    color: var(--color-paper);
     -webkit-font-smoothing: antialiased;
   }
 
   body {
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    /* Raleway trae números de estilo antiguo (alturas desiguales): se fuerzan alineados para cifras como 864h */
+    font-variant-numeric: lining-nums;
+    /* clip (no hidden): recorta lo que se sale sin romper position: sticky */
+    overflow-x: clip;
   }
 
   ::selection {
-    background-color: var(--color-rose-200);
-    color: var(--color-plum-950);
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-rose-200);
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
     border-radius: 4px;
   }
 
-  .on-light :focus-visible {
-    outline-color: var(--color-plum-950);
+  /* En las secciones claras el foco y la selección claros no se verían: ahí van oscuros */
+  [data-surface="light"] :focus-visible {
+    outline-color: var(--color-ink);
+  }
+
+  [data-surface="light"] ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
   }
 }
 
 /* Titulares con contorno y relleno transparente */
-@utility text-outline-cream {
+@utility text-outline-paper {
   color: transparent;
-  -webkit-text-stroke: 0.025em var(--color-cream-50);
+  -webkit-text-stroke: 0.025em var(--color-paper);
 }
 
-@utility text-outline-plum {
+@utility text-outline-ink {
   color: transparent;
-  -webkit-text-stroke: 0.02em var(--color-plum-950);
+  -webkit-text-stroke: 0.02em var(--color-ink);
 }
 
 @utility scrollbar-none {
@@ -70,6 +92,18 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Entrada del menú: cada pieza baja con un retraso propio (style.animationDelay) */
+@keyframes nav-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.nav-in {
+  animation: nav-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

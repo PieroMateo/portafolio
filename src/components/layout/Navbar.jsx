@@ -1,23 +1,57 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Menu, X } from 'lucide-react'
+import { House, Layers, LayoutGrid, Mail, Menu, Route, User, X } from 'lucide-react'
 import { navLinks, profile } from '../../data/profile'
 import { scrollToSection, scrollToTop } from '../../lib/scroll'
+import useActiveSection from '../../hooks/useActiveSection'
+
+/*
+ * Menú mínimo: arriba solo quedan el logo y un botón. Al pulsarlo se despliega la cápsula de
+ * íconos (hacia la izquierda en escritorio, hacia abajo en móvil) y la sección que se está
+ * viendo aparece expandida con su nombre. Se cierra al elegir una sección, con Escape o al
+ * hacer clic fuera. Cada pieza lleva su propio fondo oscuro para leerse también sobre las
+ * secciones claras.
+ */
+const ICONS = { intro: House, 'sobre-mi': User, trayectoria: Route, stack: Layers, proyectos: LayoutGrid, contacto: Mail }
+const SECTION_IDS = navLinks.map(({ id }) => id)
+
+// Fondo compartido por la cápsula, el logo y el botón
+const chip = 'border border-line bg-shade/85 backdrop-blur-md'
+const ease = [0.2, 0.8, 0.2, 1]
 
 export default function Navbar() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
   const isHome = pathname === '/'
+  const active = useActiveSection(SECTION_IDS, isHome)
+  const [open, setOpen] = useState(false)
+  const menu = useRef(null)
 
   useEffect(() => setOpen(false), [pathname])
+
+  // Se cierra con Escape o al hacer clic fuera del menú
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (event) => event.key === 'Escape' && setOpen(false)
+    const onPointer = (event) => !menu.current?.contains(event.target) && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onPointer)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
+
+  // Entrada (clase nav-in de index.css): el logo y el botón bajan después de que aparece el nombre del hero
+  const enter = (order) => ({ animationDelay: `${(isHome ? 1.1 : 0) + order * 0.08}s` })
 
   const goTo = (event, id) => {
     event.preventDefault()
     setOpen(false)
-    if (isHome) scrollToSection(id)
-    else navigate(`/#${id}`)
+    if (!isHome) navigate(id === 'intro' ? '/' : `/#${id}`)
+    else if (id === 'intro') scrollToTop(false)
+    else scrollToSection(id)
   }
 
   const goHome = (event) => {
@@ -27,65 +61,91 @@ export default function Navbar() {
   }
 
   return (
-    <header>
-      {/* mix-blend-difference: el texto crema se vuelve oscuro sobre el fondo crema de "Sobre mí" */}
-      <nav
-        aria-label="Principal"
-        className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 py-5 text-cream-50 mix-blend-difference md:px-10"
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between px-5 pt-4 text-paper md:px-10 md:pt-5">
+      <Link
+        to="/"
+        onClick={goHome}
+        style={enter(0)}
+        className={`nav-in pointer-events-auto grid h-12 place-items-center rounded-full px-4 font-display text-xl font-extrabold tracking-tightest ${chip}`}
       >
-        <Link to="/" onClick={goHome} className="font-display text-2xl font-extrabold tracking-tightest">
-          {profile.brand}
-          <span className="sr-only"> — inicio</span>
-        </Link>
+        {profile.brand}
+        <span className="sr-only">, inicio</span>
+      </Link>
 
-        <ul className="hidden gap-8 md:flex">
-          {navLinks.map(({ id, label }) => (
-            <li key={id}>
-              <a href={`/#${id}`} onClick={(event) => goTo(event, id)} className="text-sm font-medium hover:underline hover:underline-offset-4">
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-
+      <nav
+        ref={menu}
+        aria-label="Principal"
+        className="pointer-events-auto flex flex-col items-end gap-2 md:flex-row-reverse md:items-center"
+      >
         <button
           type="button"
-          className="-m-2 p-2 md:hidden"
+          style={enter(1)}
           aria-expanded={open}
-          aria-controls="menu-movil"
+          aria-controls="menu-secciones"
           aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
           onClick={() => setOpen((value) => !value)}
+          className={`nav-in grid size-12 place-items-center rounded-full transition-colors duration-300 hover:bg-paper hover:text-ink ${chip}`}
         >
-          {open ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+          {open ? <X size={20} strokeWidth={1.8} aria-hidden="true" /> : <Menu size={20} strokeWidth={1.8} aria-hidden="true" />}
         </button>
-      </nav>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="menu-movil"
-            className="fixed inset-0 z-30 flex flex-col justify-end bg-plum-950 px-5 pb-12 md:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <ul className="space-y-2">
-              {navLinks.map(({ id, label }, index) => (
-                <li key={id}>
-                  <a
-                    href={`/#${id}`}
-                    onClick={(event) => goTo(event, id)}
-                    className="flex items-baseline gap-4 font-display text-4xl font-extrabold tracking-tightest"
+        <AnimatePresence>
+          {open && (
+            <motion.ul
+              id="menu-secciones"
+              initial={{ opacity: 0, x: 16, scale: 0.96 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 16, scale: 0.96 }}
+              transition={{ duration: 0.35, ease }}
+              className={`flex origin-right items-center gap-0.5 rounded-full p-1.5 ${chip}`}
+            >
+              {navLinks.map(({ id, label, desktopOnly }, index) => {
+                const Icon = ICONS[id]
+                const isActive = isHome && active === id
+                return (
+                  <motion.li
+                    key={id}
+                    layout
+                    // Los íconos aparecen uno tras otro, desde el botón hacia afuera
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.35, ease, delay: 0.04 * (navLinks.length - index) }}
+                    className={`group relative ${desktopOnly ? 'hidden md:block' : ''}`}
                   >
-                    <span className="font-mono text-xs font-normal tracking-normal text-rose-200">0{index + 2}</span>
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                    <a
+                      href={id === 'intro' ? '/' : `/#${id}`}
+                      onClick={(event) => goTo(event, id)}
+                      aria-label={label}
+                      aria-current={isActive ? 'location' : undefined}
+                      className={`relative flex h-10 items-center rounded-full transition-colors duration-300 ${
+                        isActive ? 'gap-2 pr-4 pl-3 text-ink' : 'px-3 text-paper/70 hover:text-paper'
+                      }`}
+                    >
+                      {isActive && <span className="absolute inset-0 rounded-full bg-paper" />}
+                      <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="relative" />
+                      {isActive && (
+                        <span aria-hidden="true" className="relative text-sm font-medium whitespace-nowrap">
+                          {label}
+                        </span>
+                      )}
+                    </a>
+
+                    {/* Nombre al pasar el mouse por un ícono inactivo (solo escritorio) */}
+                    {!isActive && (
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute top-full left-1/2 mt-3 hidden -translate-x-1/2 rounded-full px-3 py-1 text-xs whitespace-nowrap text-paper md:group-hover:block ${chip}`}
+                      >
+                        {label}
+                      </span>
+                    )}
+                  </motion.li>
+                )
+              })}
+            </motion.ul>
+          )}
+        </AnimatePresence>
+      </nav>
     </header>
   )
 }

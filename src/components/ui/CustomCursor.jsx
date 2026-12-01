@@ -30,12 +30,13 @@ export default function CustomCursor() {
 
   return (
     <div ref={cursor} aria-hidden="true" className="pointer-events-none fixed top-0 left-0 z-[60]">
+      {/* Tamaño fijo que crece con scale (no con width/height): la animación va por transform */}
       <div
-        className={`flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-cream-50 font-mono text-xs font-medium text-plum-950 uppercase transition-[width,height,opacity] duration-300 ${
-          active ? 'size-20 opacity-100' : 'size-0 opacity-0'
+        className={`flex size-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-ink transition-[scale,opacity] duration-300 ${
+          active ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
         }`}
       >
-        {active && 'Ver'}
+        Ver
       </div>
     </div>
   )
