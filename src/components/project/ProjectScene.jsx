@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
-import { gsap, useGSAP } from '../../lib/gsap'
+import { gsap, useGSAP, sceneSnap } from '../../lib/gsap'
 import { countUpVars } from '../../lib/animations'
 import { readyShots } from '../../data/projects'
 import Button from '../ui/Button'
@@ -46,16 +46,11 @@ export default function ProjectScene({ project }) {
         scrollTrigger: {
           trigger: section.current,
           start: 'top top',
-          end: '+=320%',
+          end: '+=420%',
           pin: true,
           scrub: 1,
           anticipatePin: 1,
-          snap: {
-            snapTo: 'labelsDirectional',
-            duration: { min: 0.25, max: 0.7 },
-            delay: 0.1,
-            ease: 'power2.inOut',
-          },
+          snap: sceneSnap('labels'),
         },
       })
 

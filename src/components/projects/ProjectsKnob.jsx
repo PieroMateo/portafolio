@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { projects, coverShots } from '../../data/projects'
-import { gsap, useGSAP } from '../../lib/gsap'
+import { gsap, useGSAP, sceneSnap, LITE, playWhileVisible } from '../../lib/gsap'
 import ProjectPanel from './ProjectPanel'
 import ShotFrame from './ShotFrame'
 import KnobFace, { RING_INNER } from './KnobFace'
@@ -103,10 +103,10 @@ export default function ProjectsKnob() {
       gsap.set(cards, { xPercent: -50, yPercent: -50, z: CARD_Z })
       gsap.set(cards.slice(1), { autoAlpha: 0 })
 
-      // Motas de polvo: cada una flota a su ritmo, en bucle
-      q('[data-anim="dust"]').forEach((mote) => {
+      // Motas de polvo: cada una flota a su ritmo, en bucle, solo mientras la sección está en pantalla
+      const idle = q('[data-anim="dust"]').map((mote) => {
         gsap.set(mote, { z: Number(mote.dataset.z) })
-        gsap.to(mote, {
+        return gsap.to(mote, {
           x: gsap.utils.random(-24, 24),
           y: gsap.utils.random(-30, 30),
           opacity: gsap.utils.random(0.15, 0.75),
@@ -116,6 +116,7 @@ export default function ProjectsKnob() {
           ease: 'sine.inOut',
         })
       })
+      playWhileVisible(section.current, idle)
 
       // La luz azul se intensifica mientras la perilla gira y vuelve a reposo al soltar
       const glowTo = gsap.quickTo(glow, 'opacity', {
@@ -142,18 +143,13 @@ export default function ProjectsKnob() {
           id: 'proyectos',
           trigger: section.current,
           start: 'top top',
-          end: () => `+=${(projects.length - 1) * 100}%`,
+          end: () => `+=${(projects.length - 1) * 125}%`,
           pin: true,
           scrub: 1,
           anticipatePin: 1,
           onUpdate: onScroll,
           // Siempre se detiene con un proyecto sintonizado
-          snap: {
-            snapTo: 'labelsDirectional',
-            duration: { min: 0.2, max: 0.6 },
-            delay: 0.1,
-            ease: 'power2.inOut',
-          },
+          snap: sceneSnap('labels'),
         },
       })
 
@@ -161,17 +157,15 @@ export default function ProjectsKnob() {
       cards.slice(1).forEach((card, i) => {
         tl.to(rotor.current, { rotation: OFFSET + (i + 1) * STEP, duration: 1 }, i)
           // La captura actual se hunde en el túnel y se apaga…
-          .fromTo(
+          // (sin desenfoque ni recorte animados: en equipos modestos eran lo que más trababa la escena)
+          .to(
             cards[i],
-            { filter: 'blur(0px)' },
             {
               z: DEEP_Z,
               scale: 0.7,
               autoAlpha: 0,
-              filter: 'blur(12px)',
               duration: 0.5,
               ease: 'power2.in',
-              immediateRender: false,
             },
             i + 0.05,
           )
@@ -181,28 +175,21 @@ export default function ProjectsKnob() {
           // …y la siguiente sale del fondo y se abre como un haz
           .fromTo(
             card,
-            // El recorte deja un margen negativo para que la sombra de la captura no se corte
             {
               z: DEEP_Z,
               scale: 0.7,
               autoAlpha: 0,
-              clipPath: 'inset(50% -40% 50% -40%)',
-              filter: 'blur(12px)',
             },
             {
               z: CARD_Z,
               scale: 1,
               autoAlpha: 1,
-              clipPath: 'inset(-20% -40% -20% -40%)',
-              filter: 'blur(0px)',
               duration: 0.55,
               ease: 'power3.out',
               immediateRender: false,
             },
             i + 0.35,
           )
-          // En reposo, sin filtro: así el navegador dibuja la captura nítida, a su tamaño real
-          .set(card, { filter: 'none' }, i + 0.9)
           .addLabel(`p${i + 1}`, i + 1)
       })
 
@@ -260,9 +247,9 @@ export default function ProjectsKnob() {
         >
           {/* Sombra y reflejo de luz en el "piso" bajo la perilla */}
           <div
-            className="pointer-events-none absolute top-[97%] left-1/2 h-[16%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] blur-2xl"
+            className="pointer-events-none absolute top-[97%] left-1/2 h-[16%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]"
             style={{
-              background: `radial-gradient(ellipse, ${mix('accent', 22)}, ${mix('shade', 60)} 45%, transparent 72%)`,
+              background: `radial-gradient(ellipse closest-side, ${mix('accent', 16)}, ${mix('shade', 45)} 40%, transparent)`,
             }}
             aria-hidden="true"
           />
@@ -313,7 +300,7 @@ export default function ProjectsKnob() {
               />
             ))}
 
-            {DUST.map(({ left, top, z, size }, i) => (
+            {!LITE && DUST.map(({ left, top, z, size }, i) => (
               <span
                 key={i}
                 data-anim="dust"
@@ -345,9 +332,9 @@ export default function ProjectsKnob() {
 
             {/* Luz fija: resplandor sobre la perilla, reflejo superior en el metal y halo azul interior */}
             <div
-              className="pointer-events-none absolute -top-[8%] left-1/2 h-[22%] w-[60%] -translate-x-1/2 rounded-[50%] blur-3xl"
+              className="pointer-events-none absolute -top-[8%] left-1/2 h-[30%] w-[80%] -translate-x-1/2 rounded-[50%]"
               style={layer(-10, {
-                background: `radial-gradient(ellipse, ${mix('white', 22)}, ${mix('accent', 18)} 45%, transparent 70%)`,
+                background: `radial-gradient(ellipse closest-side, ${mix('white', 16)}, ${mix('accent', 10)} 45%, transparent)`,
               })}
               aria-hidden="true"
             />
@@ -357,7 +344,7 @@ export default function ProjectsKnob() {
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute inset-0 rounded-full mix-blend-screen"
+              className="pointer-events-none absolute inset-0 rounded-full"
               style={layer(1.5, { background: SPECULAR, ...RING })}
               aria-hidden="true"
             />

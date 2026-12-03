@@ -19,10 +19,6 @@ export default function TechCard({ tech }) {
             </li>
           ))}
         </ul>
-
-        <p className="mt-auto border-t border-line pt-5 text-sm text-muted">
-          Usado en <span className="font-medium text-paper">{tech.usedIn}</span>
-        </p>
       </div>
     </article>
   )

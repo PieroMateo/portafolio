@@ -19,7 +19,7 @@ export default function Stack() {
         <h2 id="stack-title" className="sr-only">
           Con qué construyo
         </h2>
-        <p className="max-w-xs text-base text-muted">Qué hago con cada tecnología y en qué proyecto la usé. Desliza para ver todas.</p>
+        <p className="max-w-xs text-base text-muted">Qué hago con cada tecnología. Desliza para ver todas.</p>
       </Reveal>
 
       <div

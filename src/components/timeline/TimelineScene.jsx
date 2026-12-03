@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import TimelineMarks from './TimelineMarks'
 import { profile } from '../../data/profile'
-import { gsap, useGSAP } from '../../lib/gsap'
+import { gsap, useGSAP, sceneSnap, LITE, playWhileVisible } from '../../lib/gsap'
 import InkTransition, { INK_BLOBS } from '../ui/InkTransition'
 
 /*
@@ -52,10 +52,29 @@ const DUST = Array.from({ length: 22 }, (_, i) => ({
 
 const ROCK_FILL = `linear-gradient(140deg, ${mix('paper', 45, 'var(--color-line)')}, var(--color-surface) 45%, var(--color-ink))`
 
+// Resplandor del aro: trazos cada vez más anchos y más tenues (de adentro hacia afuera)
+const HALO = [
+  { width: 0.9, opacity: 0.09 },
+  { width: 1.6, opacity: 0.05 },
+  { width: 2.6, opacity: 0.025 },
+  { width: 3.8, opacity: 0.012 },
+]
+
+// Mitades de un aro inclinado: la trasera es el arco de arriba en pantalla y la delantera el de abajo.
+// Dibujando cada mitad en su capa, el aro pasa por detrás de la roca arriba y por delante abajo, y la roca queda dentro.
+// El margen negativo deja ver el resplandor por los costados.
+const HALF_CLIP = {
+  back: 'inset(-20% -20% 50% -20%)',
+  front: 'inset(50% -20% -20% -20%)',
+}
+
 // Aro de luz en SVG (trazo continuo y suave): un anillo encendido y un destello más brillante que lo recorre
-function Ring({ name, width, top, tilt }) {
+function Ring({ name, width, top, tilt, half }) {
   return (
-    <div className="absolute left-1/2 -translate-x-1/2" style={{ top, width, perspective: '900px' }}>
+    <div
+      className="absolute left-1/2 -translate-x-1/2"
+      style={{ top, width, perspective: '900px', clipPath: half ? HALF_CLIP[half] : undefined }}
+    >
       <div
         data-anim={`${name}-tilt`}
         className="aspect-square"
@@ -67,14 +86,32 @@ function Ring({ name, width, top, tilt }) {
         <div data-anim={`${name}-spin`} className="size-full" style={{ transformStyle: 'preserve-3d' }}>
           <svg
             data-anim="ring-idle"
+            data-ring={name}
             aria-hidden="true"
             viewBox="0 0 100 100"
             className="size-full overflow-visible"
-            style={{
-              filter: `drop-shadow(0 0 3px var(--color-paper)) drop-shadow(0 0 14px ${mix('paper', 55)})`,
-            }}
           >
+            {/* Halo: varios trazos finos que se desvanecen hacia afuera, como un resplandor
+                (antes un drop-shadow, que redibujaba el aro en cada cuadro mientras gira) */}
+            {HALO.map(({ width, opacity }) => (
+              <circle key={width} cx="50" cy="50" r="49" fill="none" stroke="var(--color-paper)" strokeOpacity={opacity} strokeWidth={width} />
+            ))}
             <circle cx="50" cy="50" r="49" fill="none" stroke="var(--color-paper)" strokeOpacity="0.55" strokeWidth="0.45" />
+            {HALO.slice(0, 2).map(({ width, opacity }) => (
+              <circle
+                key={`destello-${width}`}
+                cx="50"
+                cy="50"
+                r="49"
+                fill="none"
+                stroke="var(--color-white)"
+                strokeOpacity={opacity * 1.6}
+                strokeWidth={width}
+                strokeLinecap="round"
+                pathLength="100"
+                strokeDasharray="26 74"
+              />
+            ))}
             <circle
               cx="50"
               cy="50"
@@ -103,50 +140,59 @@ export default function TimelineScene() {
       const q = gsap.utils.selector(section)
       const steps = items.length - 1
 
-      // Movimiento en reposo: los aros giran lento y cada roca flota a su ritmo
-      q('[data-anim="ring-idle"]').forEach((ring, i) => {
-        gsap.to(ring, {
-          rotation: i ? -360 : 360,
-          duration: 26 + i * 8,
-          repeat: -1,
-          ease: 'none',
-        })
-      })
-      q('[data-anim="rock-idle"]').forEach((rock, i) => {
-        gsap.to(rock, {
-          y: gsap.utils.random(-14, 14),
-          rotation: `+=${gsap.utils.random(-18, 18)}`,
-          duration: gsap.utils.random(4, 7),
+      // Movimiento en reposo: los aros giran lento y cada roca flota a su ritmo.
+      // Solo corre con la sección en pantalla; en modo liviano las rocas y el polvo se quedan quietos.
+      const idle = [
+        // El sentido y la velocidad dependen del aro (no del orden): las dos mitades de un aro giran juntas
+        ...q('[data-anim="ring-idle"]').map((ring) =>
+          gsap.to(ring, {
+            rotation: ring.dataset.ring === 'top' ? 360 : -360,
+            duration: ring.dataset.ring === 'top' ? 26 : 34,
+            repeat: -1,
+            ease: 'none',
+          }),
+        ),
+        ...(LITE
+          ? []
+          : q('[data-anim="rock-idle"]').map((rock, i) =>
+              gsap.to(rock, {
+                y: gsap.utils.random(-14, 14),
+                rotation: `+=${gsap.utils.random(-18, 18)}`,
+                duration: gsap.utils.random(4, 7),
+                repeat: -1,
+                yoyo: true,
+                ease: 'sine.inOut',
+                delay: i * 0.1,
+              }),
+            )),
+        ...q('[data-anim="dust"]').map((mote) =>
+          gsap.to(mote, {
+            y: gsap.utils.random(-40, 40),
+            opacity: gsap.utils.random(0.15, 0.8),
+            duration: gsap.utils.random(3, 6),
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+          }),
+        ),
+        gsap.to(q('[data-anim="pedestal-idle"]'), {
+          y: -10,
+          duration: 3.2,
           repeat: -1,
           yoyo: true,
           ease: 'sine.inOut',
-          delay: i * 0.1,
-        })
-      })
-      q('[data-anim="dust"]').forEach((mote) => {
-        gsap.to(mote, {
-          y: gsap.utils.random(-40, 40),
-          opacity: gsap.utils.random(0.15, 0.8),
-          duration: gsap.utils.random(3, 6),
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
-        })
-      })
-      gsap.to(q('[data-anim="pedestal-idle"]'), {
-        y: -10,
-        duration: 3.2,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      })
+        }),
+      ]
+      playWhileVisible(section.current, idle)
 
-      // El mouse inclina la escena: cada capa se desplaza según su profundidad
-      const layers = q('[data-layer]').map((layer) => ({
-        depth: Number(layer.dataset.layer),
-        x: gsap.quickTo(layer, 'x', { duration: 0.9, ease: 'power3.out' }),
-        y: gsap.quickTo(layer, 'y', { duration: 0.9, ease: 'power3.out' }),
-      }))
+      // El mouse inclina la escena: cada capa se desplaza según su profundidad (no en modo liviano)
+      const layers = LITE
+        ? []
+        : q('[data-layer]').map((layer) => ({
+            depth: Number(layer.dataset.layer),
+            x: gsap.quickTo(layer, 'x', { duration: 0.9, ease: 'power3.out' }),
+            y: gsap.quickTo(layer, 'y', { duration: 0.9, ease: 'power3.out' }),
+          }))
       const onMove = (event) => {
         const nx = event.clientX / window.innerWidth - 0.5
         const ny = event.clientY / window.innerHeight - 0.5
@@ -166,16 +212,20 @@ export default function TimelineScene() {
           id: 'trayectoria',
           trigger: section.current,
           start: 'top top',
-          end: () => `+=${(steps + REVEAL) * 90}%`,
+          end: () => `+=${(steps + REVEAL) * 125}%`,
           pin: true,
           scrub: 1,
           anticipatePin: 1,
-          snap: {
-            snapTo: 'labelsDirectional',
-            duration: { min: 0.2, max: 0.6 },
-            delay: 0.1,
-            ease: 'power2.inOut',
-          },
+          // Mientras la tinta tapa la escena: bajando va al primer hito y subiendo vuelve a "Sobre mí".
+          // Desde el primer hito en adelante, al más cercano (un poco de scroll no salta al siguiente).
+          snap: sceneSnap((value, self) => {
+            const marks = Object.values(tl.labels)
+              .map((time) => time / tl.duration())
+              .sort((a, b) => a - b)
+            const first = tl.labels.p0 / tl.duration()
+            if (value < first) return self.direction > 0 ? first : 0
+            return marks.reduce((best, mark) => (Math.abs(mark - value) < Math.abs(best - value) ? mark : best), first)
+          }),
         },
       })
 
@@ -260,7 +310,8 @@ export default function TimelineScene() {
             clipPath: rock.shape,
             background: ROCK_FILL,
             transform: `rotate(${rock.rotate}deg)`,
-            filter: layer === 'back' ? 'blur(1.5px) brightness(0.7)' : layer === 'front' ? 'brightness(1.1)' : 'none',
+            // Las del fondo, más tenues (con opacidad: un filtro se redibujaba en cada cuadro mientras flotan)
+            opacity: layer === 'back' ? 0.55 : 1,
           }}
         />
       </div>
@@ -286,25 +337,29 @@ export default function TimelineScene() {
           <div data-layer="0.9" className="absolute inset-0">
             {/* Resplandor del piso bajo la plataforma */}
             <div
-              className="absolute top-[74%] left-1/2 h-[16%] w-[70%] -translate-x-1/2 rounded-[50%] blur-3xl"
+              className="absolute top-[72%] left-1/2 h-[22%] w-[90%] -translate-x-1/2"
               style={{
-                background: `radial-gradient(ellipse, ${mix('paper', 16)}, transparent 70%)`,
+                background: `radial-gradient(closest-side, ${mix('paper', 14)}, transparent)`,
               }}
             />
 
-            {/* Haz de luz: un trapecio difuso que cae sobre la plataforma */}
+            {/* Haz de luz: un trapecio que cae sobre la plataforma, con bordes suaves por máscara
+                (sin desenfoque ni mezcla de color, que pesaban mucho al animar su brillo) */}
             <div
               data-anim="beam"
-              className="absolute top-0 left-1/2 h-[62%] w-[42%] -translate-x-1/2 opacity-55 mix-blend-screen blur-2xl"
+              className="absolute top-0 left-1/2 h-[62%] w-[42%] -translate-x-1/2 opacity-55"
               style={{
                 clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)',
-                background: `linear-gradient(to bottom, ${mix('white', 8)}, ${mix('white', 45)} 55%, ${mix('white', 18)})`,
+                background: `linear-gradient(to bottom, ${mix('white', 6)}, ${mix('white', 30)} 55%, ${mix('white', 12)})`,
+                maskImage: 'linear-gradient(to right, transparent, var(--color-ink) 30%, var(--color-ink) 70%, transparent)',
+                WebkitMaskImage: 'linear-gradient(to right, transparent, var(--color-ink) 30%, var(--color-ink) 70%, transparent)',
               }}
             />
 
-            <Ring name="top" width="62%" top="2%" tilt={76} />
+            {/* Mitad trasera del aro de arriba: pasa por detrás de la plataforma */}
+            <Ring name="top" width="62%" top="2%" tilt={76} half="back" />
 
-            {DUST.map((mote, i) => (
+            {!LITE && DUST.map((mote, i) => (
               <span
                 key={i}
                 data-anim="dust"
@@ -321,6 +376,9 @@ export default function TimelineScene() {
 
             {rocks('mid')}
 
+            {/* Mitad trasera del aro de abajo: pasa por detrás de la roca */}
+            <Ring name="bottom" width="54%" top="44%" tilt={80} half="back" />
+
             {/* Plataforma de roca flotante con el año del hito encima */}
             <div data-anim="pedestal-scroll" className="absolute top-[47%] left-1/2 w-[38%] -translate-x-1/2">
               <div data-anim="pedestal-idle">
@@ -333,9 +391,9 @@ export default function TimelineScene() {
                         item.stage.length > 4 ? 'text-[clamp(3.25rem,5.4vw,5.5rem)]' : 'text-[clamp(4.5rem,9vw,8.5rem)]'
                       }`}
                       style={{ textShadow: `0 0 30px ${mix('paper', 35)}` }}
-                      initial={{ opacity: 0, y: 40, filter: 'blur(12px)' }}
-                      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                      exit={{ opacity: 0, y: -30, filter: 'blur(12px)' }}
+                      initial={{ opacity: 0, y: 40 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -30 }}
                       transition={{ duration: 0.55, ease: EASE }}
                     >
                       {item.stage}
@@ -361,7 +419,11 @@ export default function TimelineScene() {
               </div>
             </div>
 
-            <Ring name="bottom" width="54%" top="44%" tilt={80} />
+            {/* Mitad delantera del aro de arriba: pasa por delante de la plataforma */}
+            <Ring name="top" width="62%" top="2%" tilt={76} half="front" />
+
+            {/* Mitad delantera del aro de abajo: pasa por delante de la roca */}
+            <Ring name="bottom" width="54%" top="44%" tilt={80} half="front" />
           </div>
 
           <div data-layer="1.6" className="absolute inset-0">
