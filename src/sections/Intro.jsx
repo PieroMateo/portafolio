@@ -73,8 +73,8 @@ export default function Intro() {
           tl.fromTo(ink(`[data-ink="smoke"][data-index="${i}"]`), { attr: { r: 0 } }, { attr: { r: blob.r * 1.15 }, duration: 1.1, ease: 'power2.in' }, delay)
             .fromTo(ink(`[data-ink="blob"][data-index="${i}"]`), { attr: { r: 0 } }, { attr: { r: blob.r }, duration: 1.1, ease: 'power2.in' }, `${delay}+=0.08`)
         })
+        // (la frecuencia del ruido ya no se anima: obligaba a regenerar toda la textura en cada cuadro)
         tl.fromTo(ink('[data-ink="displace"]'), { attr: { scale: 180 } }, { attr: { scale: 70 }, duration: 1.6 }, 'ink')
-          .fromTo(ink('[data-ink="noise"]'), { attr: { baseFrequency: '0.009 0.014' } }, { attr: { baseFrequency: '0.006 0.01' }, duration: 1.6 }, 'ink')
           .fromTo(ink('[data-ink="solid"]'), { opacity: 0 }, { opacity: 1, duration: 0.3 }, 'ink+=1.35')
           .to({}, { duration: 0.15 }) // un instante en negro antes de soltar el pin
 

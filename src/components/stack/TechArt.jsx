@@ -18,17 +18,19 @@ export default function TechArt({ tech, caption = false, className = '' }) {
         aria-hidden="true"
         className="absolute inset-0 opacity-50 [background-image:linear-gradient(var(--color-line)_1px,transparent_1px),linear-gradient(90deg,var(--color-line)_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(closest-side,var(--color-ink),transparent)]"
       />
-      {/* Sombra en el suelo */}
+      {/* Sombra en el suelo y resplandor detrás del logo: degradados, no desenfoques.
+          Las tarjetas giran en 3D, y un desenfoque se volvería a dibujar en cada cuadro */}
       <div
         aria-hidden="true"
-        className="absolute top-[70%] left-1/2 h-[7%] w-[58%] -translate-x-1/2 rounded-[50%] bg-shade blur-md"
+        className="absolute top-[71%] left-1/2 h-[12%] w-[70%] -translate-x-1/2"
+        style={{ background: 'radial-gradient(closest-side, var(--color-shade), transparent)' }}
       />
-      {/* Resplandor y logo nítido */}
-      <Icon aria-hidden="true" className="absolute top-[42%] left-1/2 size-[72%] -translate-1/2 text-paper opacity-25 blur-2xl" />
-      <Icon
+      <div
         aria-hidden="true"
-        className="absolute top-[42%] left-1/2 size-[42%] -translate-1/2 text-paper drop-shadow-[0_16px_24px_var(--color-shade)]"
+        className="absolute top-[42%] left-1/2 size-[80%] -translate-1/2"
+        style={{ background: `radial-gradient(closest-side, ${light}, transparent)` }}
       />
+      <Icon aria-hidden="true" className="absolute top-[42%] left-1/2 size-[42%] -translate-1/2 text-paper" />
 
       {caption && (
         <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-shade to-transparent px-5 pt-12 pb-5">

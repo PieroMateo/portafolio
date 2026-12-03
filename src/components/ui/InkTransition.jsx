@@ -27,22 +27,24 @@ export default function InkTransition({ className = '' }) {
   const edge = `ink-edge-${id}`
   const smoke = `ink-smoke-${id}`
 
+  // Se dibuja a la mitad de resolución y se escala al doble: los filtros de ruido se calculan
+  // píxel a píxel en cada cuadro, y así cuestan cerca de la cuarta parte. Al ser humo difuso, no se nota.
   return (
+    <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`} aria-hidden="true">
     <svg
       viewBox="0 0 1600 900"
       preserveAspectRatio="xMidYMid slice"
-      className={`pointer-events-none absolute inset-0 size-full ${className}`}
-      aria-hidden="true"
+      className="absolute top-0 left-0 h-1/2 w-1/2 origin-top-left scale-200"
     >
       <defs>
-        {/* Borde de la tinta: el ruido deforma el contorno de los círculos */}
+        {/* Borde de la tinta: el ruido deforma el contorno de los círculos (2 octavas: suficiente y más liviano) */}
         <filter id={edge} x="-25%" y="-25%" width="150%" height="150%">
-          <feTurbulence data-ink="noise" type="fractalNoise" baseFrequency="0.009 0.014" numOctaves="4" seed="7" result="noise" />
+          <feTurbulence data-ink="noise" type="fractalNoise" baseFrequency="0.009 0.014" numOctaves="2" seed="7" result="noise" />
           <feDisplacementMap data-ink="displace" in="SourceGraphic" in2="noise" scale="180" xChannelSelector="R" yChannelSelector="G" />
         </filter>
         {/* Humo: el mismo ruido, más desplazamiento y desenfoque */}
         <filter id={smoke} x="-25%" y="-25%" width="150%" height="150%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.01" numOctaves="3" seed="3" result="noise" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.01" numOctaves="2" seed="3" result="noise" />
           <feDisplacementMap in="SourceGraphic" in2="noise" scale="260" xChannelSelector="R" yChannelSelector="G" result="moved" />
           <feGaussianBlur in="moved" stdDeviation="22" />
         </filter>
@@ -57,5 +59,6 @@ export default function InkTransition({ className = '' }) {
       {/* Al final se asegura el negro sólido, sin huecos del filtro en las esquinas */}
       <rect data-ink="solid" width="1600" height="900" className="fill-ink" opacity="0" />
     </svg>
+    </div>
   )
 }

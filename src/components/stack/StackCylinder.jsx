@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { stack } from '../../data/stack'
-import { gsap, ScrollTrigger, useGSAP } from '../../lib/gsap'
+import { gsap, ScrollTrigger, useGSAP, sceneSnap } from '../../lib/gsap'
 import Chip from '../ui/Chip'
 import TechArt from './TechArt'
 
@@ -13,7 +13,8 @@ import TechArt from './TechArt'
  * detiene con una tecnología en el centro.
  *
  * Iluminación: cono cenital y halo sobre el centro, brillo especular en cada tarjeta que se
- * desplaza según su ángulo (variable --tilt), reflejo en el suelo y viñeteado en los bordes.
+ * desplaza según su ángulo, suelo iluminado y viñeteado en los bordes. Todo con degradados y
+ * transformaciones: sin desenfoques, reflejos ni mezclas de color, que en equipos modestos trababan la escena.
  */
 const STEP = 21 // grados entre tarjetas
 const COUNT = stack.length
@@ -28,6 +29,7 @@ export default function StackCylinder() {
   useGSAP(
     () => {
       const cards = gsap.utils.toArray('[data-card]', section.current)
+      const sheens = cards.map((card) => card.querySelector('[data-sheen]'))
       // pos: qué tecnología está en el centro (fraccionario mientras gira)
       // spread: al entrar, las tarjetas llegan abiertas desde los lados y se cierran en la curva
       const state = { pos: 0, spread: 2.4 }
@@ -46,10 +48,12 @@ export default function StackCylinder() {
           // Las siguientes quedan a la derecha y van llegando al centro
           const angle = (state.pos - i) * STEP * state.spread
           card.style.transform = `rotateY(${angle}deg) translateZ(${-radius}px)`
-          card.style.setProperty('--tilt', angle.toFixed(1))
+          sheens[i].style.transform = `translateX(${(angle * 0.3).toFixed(2)}%)`
           // Las que quedan detrás del visitante se desvanecen
           card.style.opacity = String(gsap.utils.clamp(0, 1, (82 - Math.abs(angle)) / 20))
-          card.dataset.active = String(i === current)
+          // Solo se escribe si cambia: reescribir el atributo en cada cuadro obligaba a recalcular estilos
+          const isActive = String(i === current)
+          if (card.dataset.active !== isActive) card.dataset.active = isActive
         })
         if (current !== last) {
           last = current
@@ -83,17 +87,12 @@ export default function StackCylinder() {
           id: 'stack',
           trigger: section.current,
           start: 'top top',
-          end: () => `+=${(COUNT - 1) * 75}%`,
+          end: () => `+=${(COUNT - 1) * 85}%`,
           pin: true,
           scrub: 1,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          snap: {
-            snapTo: 1 / (COUNT - 1),
-            duration: { min: 0.2, max: 0.6 },
-            delay: 0.1,
-            ease: 'power2.inOut',
-          },
+          snap: sceneSnap(1 / (COUNT - 1)),
         },
       })
 
@@ -120,16 +119,19 @@ export default function StackCylinder() {
         {/* Cono de luz cenital sobre la tarjeta del centro */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-1/2 h-[78%] w-[34vw] -translate-x-1/2 blur-2xl"
+          className="pointer-events-none absolute top-0 left-1/2 h-[78%] w-[34vw] -translate-x-1/2"
           style={{
             background: `linear-gradient(to bottom, ${paper(16)}, ${paper(5)} 70%, transparent)`,
             clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)',
+            // Bordes suaves con una máscara (antes era un desenfoque, mucho más costoso)
+            maskImage: 'linear-gradient(to right, transparent, var(--color-ink) 35%, var(--color-ink) 65%, transparent)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent, var(--color-ink) 35%, var(--color-ink) 65%, transparent)',
           }}
         />
         {/* Halo detrás de la tarjeta activa */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-[47%] left-1/2 size-[36vw] -translate-1/2 rounded-full blur-3xl"
+          className="pointer-events-none absolute top-[47%] left-1/2 size-[44vw] -translate-1/2 rounded-full"
           style={{
             background: `radial-gradient(closest-side, ${paper(18)}, transparent)`,
           }}
@@ -148,18 +150,20 @@ export default function StackCylinder() {
                 <div
                   data-card
                   data-active="false"
-                  className="group relative aspect-[3/4] w-[clamp(220px,19vw,310px)] rounded-2xl [backface-visibility:hidden] [-webkit-box-reflect:below_14px_linear-gradient(transparent_74%,color-mix(in_srgb,var(--color-paper)_11%,transparent))]"
+                  className="group relative aspect-[3/4] w-[clamp(220px,19vw,310px)] rounded-2xl will-change-transform [backface-visibility:hidden]"
                 >
-                  <div className="relative size-full overflow-hidden rounded-2xl border border-line transition-[border-color,box-shadow] duration-500 group-data-[active=true]:border-paper/50 group-data-[active=true]:shadow-[0_0_90px_-10px_var(--color-paper)]">
+                  <div className="relative size-full overflow-hidden rounded-2xl border border-line transition-[border-color] duration-500 group-data-[active=true]:border-paper/60">
                     <TechArt tech={item} caption className="size-full" />
-                    {/* Brillo especular: una franja de luz que cruza la tarjeta según su ángulo */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 mix-blend-screen"
-                      style={{
-                        background: `linear-gradient(105deg, transparent calc(38% + var(--tilt, 0) * 0.9%), ${paper(14)} calc(50% + var(--tilt, 0) * 0.9%), transparent calc(62% + var(--tilt, 0) * 0.9%))`,
-                      }}
-                    />
+                    {/* Brillo especular: una franja fija que solo se desplaza según el ángulo (sin redibujar) */}
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                      <div
+                        data-sheen
+                        className="absolute inset-y-0 -left-full w-[300%]"
+                        style={{
+                          background: `linear-gradient(105deg, transparent 43%, ${paper(13)} 50%, transparent 57%)`,
+                        }}
+                      />
+                    </div>
                     {/* Las tarjetas que no están en el centro quedan en penumbra */}
                     <div
                       aria-hidden="true"
@@ -202,18 +206,19 @@ export default function StackCylinder() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-              className="flex max-w-3xl flex-col items-center gap-3 text-center"
+              className="flex max-w-3xl flex-col items-center gap-4 text-center"
             >
-              <ul className="flex flex-wrap justify-center gap-2" aria-label={`Qué hago con ${tech.name}`}>
+              {/* Explica las píldoras y las une con la tarjeta del centro: cambia junto con ella */}
+              <p id="stack-detalle" className="text-base text-muted">
+                Lo que hago con <span className="font-medium text-paper">{tech.name}</span>
+              </p>
+              <ul className="flex flex-wrap justify-center gap-2" aria-labelledby="stack-detalle">
                 {tech.skills.map((skill) => (
                   <li key={skill}>
                     <Chip>{skill}</Chip>
                   </li>
                 ))}
               </ul>
-              <p className="text-sm text-muted">
-                Usado en <span className="font-medium text-paper">{tech.usedIn}</span>
-              </p>
             </motion.div>
           </AnimatePresence>
         </div>
