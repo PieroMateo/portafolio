@@ -6,7 +6,7 @@ export const profile = {
   role: 'Desarrollador full stack en formación',
   tagline: 'Desarrollador full stack',
   location: 'Lima, Perú',
-  availability: 'Disponible para prácticas y proyectos',
+  availability: 'Disponible para puestos junior y proyectos',
 
   email: 'pieromateo170502@gmail.com',
   github: 'https://github.com/PieroMateo',
@@ -27,17 +27,17 @@ export const profile = {
   heroText:
     'Hago páginas web y sistemas a medida para negocios y empresas.',
 
-  contactText: 'Busco prácticas de desarrollo full stack en Lima. Si tienes un puesto o un proyecto, escríbeme.',
+  contactText: 'Busco un puesto como desarrollador junior en Lima. Si tienes un puesto o un proyecto, escríbeme.',
 
   aboutWord: 'dev.',
   aboutText:
-    'Ayudo a negocios y empresas a digitalizar sus operaciones con páginas web y sistemas a medida, desde ordenar sus datos hasta una interfaz fácil de usar. Estoy en el último ciclo de Ingeniería de Software en ISIL y egreso en diciembre, así que busco sumarme a un equipo como practicante y sigo tomando proyectos por encargo.',
+    'Ayudo a negocios y empresas a digitalizar sus operaciones con páginas web y sistemas a medida, desde ordenar sus datos hasta una interfaz fácil de usar. Soy egresado de Ingeniería de Software en ISIL, busco sumarme a un equipo como desarrollador junior y sigo tomando proyectos por encargo.',
 
   // `count` marca los valores que se animan como contador
   aboutFacts: [
     { label: 'Edad', value: '24', count: 24 },
-    { label: 'Egreso', value: 'dic. 2026' },
-    { label: 'Disponible para', value: 'Prácticas y proyectos' },
+    { label: 'Egresado', value: '2026' },
+    { label: 'Disponible para', value: 'Puestos junior y proyectos' },
   ],
 
   /*
@@ -81,7 +81,7 @@ export const profile = {
       period: '2026-2',
       stage: '2026-2',
       title: 'Proyectos completos',
-      text: 'Desarrollo como full stack el inventario de Santa Patricia, una panadería y minimarket, y construí una aplicación de ventas con Spring Boot.',
+      text: 'Desarrollé como full stack el inventario de Santa Patricia, una panadería y minimarket, y construí una aplicación de ventas con Spring Boot.',
       marks: [
         { label: 'Santa Patricia', to: '/proyectos/santa-patricia' },
         { label: 'CiberElectrik', to: '/proyectos/ciberelectrik' },
@@ -98,7 +98,7 @@ export const profile = {
       period: 'Dic. 2026',
       stage: '2026',
       title: 'Egreso',
-      text: 'Termino Ingeniería de Software y busco prácticas como desarrollador full stack en Lima.',
+      text: 'Egresé de Ingeniería de Software en ISIL y busco un puesto como desarrollador junior en Lima.',
       marks: [{ label: 'Descargar CV', href: '/cv-piero-mateo.pdf', download: true }],
     },
   ],
